@@ -1,0 +1,14 @@
+_build/
+.build/
+.mooncakes/
+node_modules/
+dist/
+target/
+.direnv/
+.DS_Store
+.env
+.env.*
+!.env.example
+scratchpad/
+*.log
+moon.work

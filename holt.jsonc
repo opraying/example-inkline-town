@@ -1,0 +1,16 @@
+// Holt declarative project manifest (`example-inkline-town`, standalone example)
+{
+  "name": "example-inkline-town",
+  "id": "dev.verx.example.inkline-town",
+  "title": "Inkline Town",
+  "version": "0.1.0",
+  "entry": "main.tsx",
+  "output": "example-inkline-town-main",
+  "platforms": [
+    "macos"
+  ],
+  "window": [
+    1280,
+    800
+  ]
+}
