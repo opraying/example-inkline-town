@@ -1,0 +1,109 @@
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: "Targets to release ('auto' reads holt.jsonc platforms)"
+        required: false
+        type: string
+        default: "auto"
+      tag:
+        description: "Override release tag (empty = v<version>)"
+        required: false
+        type: string
+        default: ""
+      deploy_pages:
+        description: "Deploy Web preview to GitHub Pages (when web is built)"
+        required: false
+        type: boolean
+        default: true
+      prerelease:
+        description: "Mark GitHub Release as prerelease"
+        required: false
+        type: boolean
+        default: false
+      force_release:
+        description: "Force building & publishing even if git tag already exists"
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  pages: write
+  id-token: write
+
+jobs:
+  changeset:
+    runs-on: ubuntu-24.04
+    outputs:
+      should_release: ${{ steps.decide.outputs.should_release }}
+      tag: ${{ steps.cs.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Check pending changesets
+        id: cs
+        uses: opraying/holt/changeset@main
+        with:
+          mode: status
+
+      - name: Consume changesets & bump holt.jsonc / package.json / CHANGELOG.md
+        id: version
+        if: steps.cs.outputs.has-changesets == 'true'
+        uses: opraying/holt/changeset@main
+        with:
+          mode: version
+
+      - name: Create or update Release PR
+        if: steps.cs.outputs.has-changesets == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: changeset-release/main
+          title: "chore: release ${{ steps.version.outputs.tag }}"
+          commit-message: "chore: release ${{ steps.version.outputs.tag }}"
+          body-path: ${{ steps.version.outputs.pr-body-file }}
+          delete-branch: true
+
+      - name: Decide whether to publish release
+        id: decide
+        shell: bash
+        env:
+          HAS_CS: ${{ steps.cs.outputs.has-changesets }}
+          SHOULD_REL: ${{ steps.cs.outputs.should-release }}
+          FORCE_REL: ${{ github.event.inputs.force_release }}
+        run: |
+          if [ "$HAS_CS" != "true" ] && { [ "$SHOULD_REL" = "true" ] || [ "$FORCE_REL" = "true" ]; }; then
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  release:
+    needs: changeset
+    if: needs.changeset.outputs.should_release == 'true'
+    uses: opraying/holt/.github/workflows/release-app.yml@main
+    with:
+      tag: ${{ github.event.inputs.tag || needs.changeset.outputs.tag }}
+      targets: ${{ github.event.inputs.targets || 'auto' }}
+      deploy_pages: ${{ github.event.inputs.deploy_pages != 'false' }}
+      prerelease: ${{ github.event.inputs.prerelease == 'true' }}
+      create_release: true
+      apple_runner: ubuntu
+      darwin_sdk_repo: opraying/darwin-sdk-cache
+      darwin_sdk_tag: xcode-26.6
+      darwin_sdk_asset: apple-sdks-xcode-26.6-slim.tar.gz
+      accept_ms_license: true
+      changelog_file: CHANGELOG.md
+    secrets: inherit
