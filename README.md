@@ -13,14 +13,14 @@ TypeScript isometric town simulation rendered live with Three.js/WebGPU.
 bun install
 ```
 
-`verx` / `@verx/*` / `@holt/*` are not yet published to npm, so `package.json` links them via relative `file:../holt/…` paths to the sibling `holt` checkout (same level as this repo under `boom/`). Use a `holt` checkout at the matching version; switch these to published versions once holt publishes its npm packages.
+`verx` / `@verx/*` / `@holt/*` are not yet published to npm, so `package.json` links them via relative `file:../../boom/holt/…` paths to the sibling `holt` checkout (under `../../boom/holt`). Use a `holt` checkout at the matching version; switch these to published versions once holt publishes its npm packages.
 
 App builds (native shells, Hermes bundles, web) go through the `verx` toolchain
 manifest `holt.jsonc` in this repo:
 
 ```bash
-../holt/toolchain/scripts/verx build . --platform macos
-../holt/toolchain/scripts/verx build . --platform web
+../../boom/holt/toolchain/scripts/verx build . --platform macos
+../../boom/holt/toolchain/scripts/verx build . --platform web
 ```
 
 (Or any installed `verx` binary: `verx build . --platform macos`.)
